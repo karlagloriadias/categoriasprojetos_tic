@@ -1,0 +1,205 @@
+<title>Riscos por Categoria</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: filtros de visualização, KPIs, barras empilhadas + rosca, tabela sincronizada, detalhe da categoria */
+:root{--bg:#f3f5f7;--surface:#fff;--surface2:#eef1f4;--line:#d9dfe5;--fg:#17212b;--muted:#5d6b79;--ink:#1f2f3f;--on-ink:#fff;--focus:#0b6bcb;
+--crit:#c8433c;--alta:#e0a844;--media:#1e5f91;--on-crit:#fff;--on-alta:#2b1f05;--on-media:#fff;
+--font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161c;--surface:#18212a;--surface2:#1f2a35;--line:#2b3947;--fg:#e8edf2;--muted:#9aa9b8;--ink:#dbe5ee;--on-ink:#10161c;--focus:#6db3ff;--crit:#e0605a;--alta:#e8b857;--media:#4a93cf;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161c;--surface:#18212a;--surface2:#1f2a35;--line:#2b3947;--fg:#e8edf2;--muted:#9aa9b8;--ink:#dbe5ee;--on-ink:#10161c;--focus:#6db3ff;--crit:#e0605a;--alta:#e8b857;--media:#4a93cf;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.45;padding-block:0 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+h1,h2{margin:0;font-weight:600}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+header{padding:22px 0 14px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(20px,3vw,26px);letter-spacing:-.01em;text-wrap:balance}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:var(--surface2)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-bottom:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{background:none;border:0;padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.ctrl .lbl{font-size:12px;color:var(--muted);margin-right:6px}
+.tg{display:inline-flex;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 12px 4px 8px;cursor:pointer}
+.tg .sw{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.tg[aria-pressed=false]{opacity:.5}.tg[aria-pressed=false] .sw{background:none;border:2px solid var(--c)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.kpi,.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.kpi .n{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .n small{font-size:14px;color:var(--muted);font-weight:400}
+.kpi .l{color:var(--muted);font-size:12.5px;margin-top:4px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,1fr);margin-bottom:14px}
+.c7{grid-column:span 7}.c5{grid-column:span 5}.c12{grid-column:span 12}
+@media(max-width:900px){.c7,.c5{grid-column:span 12}}
+.card h2{font-size:14px;margin-bottom:2px}.sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+.sA{--c:var(--crit);--oc:var(--on-crit)}.sB{--c:var(--alta);--oc:var(--on-alta)}.sC{--c:var(--media);--oc:var(--on-media)}
+.bars{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(90px,22%) 1fr 44px;gap:10px;align-items:center;background:none;border:1px solid transparent;border-radius:6px;padding:4px;cursor:pointer;text-align:left;width:100%}
+.row:hover{background:var(--surface2)}.row.on{border-color:var(--fg)}
+.row .nm{font-weight:500}
+.track{display:flex;height:26px;gap:1px;min-width:0}
+.track i{display:flex;align-items:center;justify-content:center;background:var(--c);color:var(--oc);font-style:normal;font-size:12px;font-weight:600;border-radius:3px;overflow:hidden;min-width:0;font-variant-numeric:tabular-nums}
+.row .ct{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.row{grid-template-columns:1fr 44px}.track{grid-column:1/-1;grid-row:2}}
+.donutwrap{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.donutwrap svg{width:170px;height:170px;flex:0 0 auto}
+.donutwrap path{cursor:pointer}
+.legend{flex:1 1 140px;display:grid;gap:6px;min-width:0}
+.legend div{display:flex;align-items:center;gap:8px}
+.legend .sw{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+.legend em{color:var(--muted);font-style:normal;width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--surface2);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+th button{background:none;border:0;padding:0;font:inherit;text-transform:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+th[aria-sort] button::after{content:" ↕";opacity:.4}
+th[aria-sort=ascending] button::after{content:" ↑";opacity:1}th[aria-sort=descending] button::after{content:" ↓";opacity:1}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface2)}tbody tr.on{background:var(--surface2);box-shadow:inset 3px 0 0 var(--ink)}
+tfoot td{font-weight:600;background:var(--surface2)}
+td.zero{color:var(--muted)}
+td.share{min-width:160px}
+.db{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.db span.b{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;min-width:60px}
+.db span.b i{display:block;height:100%;background:var(--ink);border-radius:4px}
+.check{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.check b{color:var(--fg)}
+.detail{display:grid;gap:10px}
+.detail h3{margin:0;font-size:16px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mini>div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;border-top:4px solid var(--c)}
+.mini .v{font-size:22px;font-weight:600}.mini .t{font-size:12px;color:var(--muted)}
+.hint{color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .25s}}
+</style>
+
+<div class="wrap">
+<header>
+  <div><div class="eyebrow">Plano de Tratamento de Riscos · TIC 2026</div><h1>Distribuição por categoria e severidade</h1></div>
+  <button class="btn" id="theme" aria-label="Alternar tema claro e escuro">Tema</button>
+</header>
+
+<div class="ctrl">
+  <span><span class="lbl">Escala</span><span class="seg" id="mode"><button data-m="abs" aria-pressed="true">Quantidade</button><button data-m="pct" aria-pressed="false">% da categoria</button></span></span>
+  <span><span class="lbl">Ordenar</span><span class="seg" id="ord"><button data-o="total" aria-pressed="true">Total</button><button data-o="name" aria-pressed="false">Nome</button></span></span>
+  <span id="sevtg"></span>
+</div>
+
+<section class="kpis" id="kpis"></section>
+
+<div class="grid">
+  <div class="card c7"><h2>Riscos por categoria</h2><p class="sub">Clique em uma categoria para ver o detalhe. Use os botões acima para ocultar severidades.</p><div class="bars" id="bars"></div></div>
+  <div class="card c5">
+    <h2>Severidade</h2><p class="sub" id="dsub"></p>
+    <div class="donutwrap"><svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Distribuição por severidade"></svg><div class="legend" id="legend"></div></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+    <div class="detail" id="detail"></div>
+  </div>
+</div>
+
+<div class="card c12">
+  <h2>Tabela de dados</h2><p class="sub">Ordene pelas colunas. A linha selecionada acompanha o gráfico.</p>
+  <div class="tscroll"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody><tfoot id="tfoot"></tfoot></table></div>
+  <div class="check" id="check"></div>
+</div>
+</div>
+
+<script>
+const D=[
+ {c:'Técnico',cr:1,al:12,mb:14},{c:'SI',cr:0,al:2,mb:5},{c:'Cronograma',cr:1,al:2,mb:3},
+ {c:'Aquisição',cr:1,al:1,mb:0},{c:'Orçamentário',cr:0,al:2,mb:0},{c:'RH',cr:0,al:2,mb:3},{c:'Compliance',cr:0,al:1,mb:5}];
+D.forEach(d=>d.t=d.cr+d.al+d.mb);
+const S=[{k:'cr',n:'Crítico',cls:'sA',v:'crit'},{k:'al',n:'Alto',cls:'sB',v:'alta'},{k:'mb',n:'Médio e Baixo',cls:'sC',v:'media'}];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st={mode:'abs',ord:'total',on:{cr:true,al:true,mb:true},sel:'',sort:{k:'t',dir:-1}};
+const vis=d=>S.reduce((t,s)=>t+(st.on[s.k]?d[s.k]:0),0);
+const TOT=D.reduce((t,d)=>t+d.t,0);
+const pct=(n,t)=>t?Math.round(n/t*100):0;
+
+$('#sevtg').innerHTML='<span class="lbl" style="font-size:12px;color:var(--muted);margin-right:6px">Severidades</span>'+S.map(s=>`<button class="tg ${s.cls}" data-k="${s.k}" aria-pressed="true"><span class="sw"></span>${s.n}</button>`).join(' ');
+document.querySelectorAll('#sevtg .tg').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k,n=S.filter(s=>st.on[s.k]).length;
+  if(st.on[k]&&n===1)return;
+  st.on[k]=!st.on[k];b.setAttribute('aria-pressed',st.on[k]);render();
+});
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{st.mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+document.querySelectorAll('#ord button').forEach(b=>b.onclick=()=>{st.ord=b.dataset.o;document.querySelectorAll('#ord button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+const pick=c=>{st.sel=st.sel===c?'':c;render()};
+
+function kpis(){
+  const v=D.reduce((t,d)=>t+vis(d),0);
+  const top=[...D].sort((a,b)=>vis(b)-vis(a))[0];
+  const top3=[...D].sort((a,b)=>vis(b)-vis(a)).slice(0,3).reduce((t,d)=>t+vis(d),0);
+  const crit=D.filter(d=>d.cr);
+  const items=[[`${v}<small> / ${TOT}</small>`,'riscos nas severidades selecionadas'],[`${top.c}`,`categoria com mais riscos (${vis(top)} · ${pct(vis(top),v)}%)`],[`${pct(top3,v)}%`,'concentrados nas 3 maiores categorias'],[`${D.reduce((t,d)=>t+d.cr,0)}<small> em ${crit.length} categorias</small>`,`riscos críticos: ${crit.map(d=>d.c).join(', ')}`]];
+  $('#kpis').innerHTML=items.map(([n,l])=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function bars(){
+  const rows=[...D].sort((a,b)=>st.ord==='name'?a.c.localeCompare(b.c,'pt'):vis(b)-vis(a)||a.c.localeCompare(b.c,'pt'));
+  const max=Math.max(...D.map(vis));
+  $('#bars').innerHTML=rows.map(d=>{
+    const t=vis(d);
+    const segs=S.filter(s=>st.on[s.k]&&d[s.k]).map(s=>{
+      const w=st.mode==='abs'?d[s.k]/max*100:d[s.k]/t*100;
+      return `<i class="${s.cls}" style="width:${w}%" title="${s.n}: ${d[s.k]}">${w>6?d[s.k]+(st.mode==='pct'?` (${pct(d[s.k],t)}%)`:''):''}</i>`;
+    }).join('');
+    return `<button class="row ${st.sel===d.c?'on':''}" data-c="${esc(d.c)}" aria-pressed="${st.sel===d.c}"><span class="nm">${esc(d.c)}</span><span class="track">${segs}</span><span class="ct">${t}</span></button>`;
+  }).join('');
+  document.querySelectorAll('.row').forEach(b=>b.onclick=()=>pick(b.dataset.c));
+}
+
+function donut(){
+  const src=st.sel?D.filter(d=>d.c===st.sel):D;
+  const vals=S.map(s=>st.on[s.k]?src.reduce((t,d)=>t+d[s.k],0):0), tot=vals.reduce((a,b)=>a+b,0);
+  $('#dsub').textContent=st.sel?`Somente a categoria ${st.sel}.`:'Todas as categorias.';
+  let a=-Math.PI/2,svg='';const cx=60,cy=60,ro=54,ri=34;
+  S.forEach((s,i)=>{
+    if(!vals[i])return;
+    const f=vals[i]/tot,b=a+f*2*Math.PI-(f===1?.0001:0),p=(r,t)=>[cx+r*Math.cos(t),cy+r*Math.sin(t)];
+    const [x1,y1]=p(ro,a),[x2,y2]=p(ro,b),[x3,y3]=p(ri,b),[x4,y4]=p(ri,a),lg=f>.5?1:0;
+    svg+=`<path d="M${x1} ${y1}A${ro} ${ro} 0 ${lg} 1 ${x2} ${y2}L${x3} ${y3}A${ri} ${ri} 0 ${lg} 0 ${x4} ${y4}Z" fill="var(--${s.v})" stroke="var(--surface)" stroke-width="1.5"><title>${s.n}: ${vals[i]}</title></path>`;
+    a=b;
+  });
+  svg+=`<text x="60" y="58" text-anchor="middle" font-size="20" font-weight="600" fill="var(--fg)">${tot}</text><text x="60" y="72" text-anchor="middle" font-size="8" fill="var(--muted)">riscos</text>`;
+  $('#donut').innerHTML=svg;
+  $('#legend').innerHTML=S.map((s,i)=>`<div class="${s.cls}"><span class="sw"></span>${s.n}<b>${vals[i]}</b><em>${pct(vals[i],tot)}%</em></div>`).join('');
+}
+
+function detail(){
+  const el=$('#detail');
+  if(!st.sel){el.innerHTML='<span class="hint">Selecione uma categoria no gráfico ou na tabela para ver o detalhe.</span>';return}
+  const d=D.find(x=>x.c===st.sel);
+  el.innerHTML=`<h3>${esc(d.c)}</h3><div class="hint">${d.t} riscos · ${pct(d.t,TOT)}% do total da carteira</div>
+  <div class="mini">${S.map(s=>`<div class="${s.cls}"><div class="v">${d[s.k]}</div><div class="t">${s.n}${d.t?` · ${pct(d[s.k],d.t)}%`:''}</div></div>`).join('')}</div>
+  <button class="btn" id="clr" style="justify-self:start">Limpar seleção</button>`;
+  $('#clr').onclick=()=>pick(d.c);
+}
+
+const COLS=[['c','Categoria'],['cr','Crítico'],['al','Alto'],['mb','Médio e Baixo'],['t','Total'],['p','% do total']];
+$('#thead').innerHTML=COLS.map(([k,l])=>`<th scope="col" data-k="${k}" aria-sort="none"><button>${l}</button></th>`).join('');
+document.querySelectorAll('#thead th').forEach(th=>th.querySelector('button').onclick=()=>{const k=th.dataset.k;st.sort=st.sort.k===k?{k,dir:-st.sort.dir}:{k,dir:k==='c'?1:-1};render()});
+function table(){
+  const key=st.sort.k==='p'?'t':st.sort.k;
+  const rows=[...D].sort((a,b)=>(key==='c'?a.c.localeCompare(b.c,'pt'):a[key]-b[key]||a.c.localeCompare(b.c,'pt'))*st.sort.dir);
+  document.querySelectorAll('#thead th').forEach(th=>th.setAttribute('aria-sort',th.dataset.k===st.sort.k?(st.sort.dir>0?'ascending':'descending'):'none'));
+  const mx=Math.max(...D.map(d=>d.t));
+  const cell=n=>`<td class="${n?'':'zero'}">${n}</td>`;
+  $('#tbody').innerHTML=rows.map(d=>`<tr class="${st.sel===d.c?'on':''}" tabindex="0" data-c="${esc(d.c)}"><td>${esc(d.c)}</td>${cell(d.cr)}${cell(d.al)}${cell(d.mb)}<td><b>${d.t}</b></td><td class="share"><div class="db"><span class="b"><i style="width:${d.t/mx*100}%"></i></span>${pct(d.t,TOT)}%</div></td></tr>`).join('');
+  const sum=k=>D.reduce((t,d)=>t+d[k],0);
+  $('#tfoot').innerHTML=`<tr><td>Total</td><td>${sum('cr')}</td><td>${sum('al')}</td><td>${sum('mb')}</td><td>${sum('t')}</td><td>100%</td></tr>`;
+  const ok=sum('t')===TOT&&sum('cr')+sum('al')+sum('mb')===TOT;
+  $('#check').innerHTML=`Conferência: total por categoria = total de riscos (${TOT}) · <b>${ok?'OK':'divergente'}</b>`;
+  document.querySelectorAll('#tbody tr').forEach(tr=>{tr.onclick=()=>pick(tr.dataset.c);tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(tr.dataset.c)}}});
+}
+function render(){kpis();bars();donut();detail();table()}
+$('#theme').onclick=()=>{const el=document.documentElement,d=el.dataset.theme?el.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;el.dataset.theme=d?'light':'dark'};
+render();
+</script>
